@@ -65,7 +65,9 @@ def load_and_clean_transcripts(original_dir: Path | str,
 
 
 if __name__ == "__main__":
-    REPO_ROOT = Path(__file__).resolve().parent
+    if not __package__:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from src.paths import RAW_DIR, PROCESSED_DIR
 
-    load_and_clean_transcripts(REPO_ROOT / "transcripts",
-                               REPO_ROOT / "clean-transcripts")
+    load_and_clean_transcripts(RAW_DIR, PROCESSED_DIR)
