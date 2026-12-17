@@ -21,23 +21,27 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from src.paths import DATASET_PATH, PROJECT_ROOT, REPORTS_DIR
+from src.config.config import params_config
 
 REBUILD = "uv run python -m src.evals.application_evals.evaluate_rag_app --rebuild"
 
 # load the api keys
 load_dotenv(PROJECT_ROOT / ".env")
 
-model = "gpt-5.4-mini"
+settings = params_config.evaluation
+model = settings.judge_llm
+BASELINE_THRESHOLD = 0.5  # DeepEval run 20261216_115256
 
 # define the metrics
-recall = ContextualRecallMetric(model=model)
-precision = ContextualPrecisionMetric(model=model)
-contextual_relevancy = ContextualRelevancyMetric(model=model)
-answer_relevancy = AnswerRelevancyMetric(model=model)
-faithfulness = FaithfulnessMetric(model=model)
+recall = ContextualRecallMetric(model=model, threshold=BASELINE_THRESHOLD)
+precision = ContextualPrecisionMetric(model=model, threshold=BASELINE_THRESHOLD)
+contextual_relevancy = ContextualRelevancyMetric(model=model, threshold=BASELINE_THRESHOLD)
+answer_relevancy = AnswerRelevancyMetric(model=model, threshold=BASELINE_THRESHOLD)
+faithfulness = FaithfulnessMetric(model=model, threshold=BASELINE_THRESHOLD)
 
 # define the custom metrics
 answer_correctness = GEval(
+    threshold=BASELINE_THRESHOLD,
     name="answer correctness",  # unchanged — feeds MLflow / thresholds.json keys
     evaluation_params=[
         SingleTurnParams.INPUT,
@@ -94,6 +98,7 @@ answer_correctness = GEval(
 )
 
 simple_explanation = GEval(
+    threshold=BASELINE_THRESHOLD,
     name="simple explanation",
     evaluation_params=[SingleTurnParams.INPUT, SingleTurnParams.ACTUAL_OUTPUT],
     evaluation_steps=[
@@ -135,11 +140,6 @@ simple_explanation = GEval(
 )
 
 def evaluate_app():
-
-    # define the dataset path
-    ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
-    DATASET_PATH = ROOT_DIR / "data" / "evaluation" / "eval_dataset" / "evaluation_dataset_final.json"
-
     if not DATASET_PATH.is_file():
         raise SystemExit(f"Evaluation dataset is missing at {DATASET_PATH}. Run {REBUILD}")
     # load the dataset
@@ -183,11 +183,11 @@ def evaluate_app():
                     contextual_relevancy,
                     answer_correctness,
                     simple_explanation],
-            async_config=AsyncConfig(),
+            async_config=AsyncConfig(**settings.async_config.model_dump()),
             cache_config=CacheConfig(write_cache=False, use_cache=False),
-            display_config=DisplayConfig(results_folder=(REPORTS_DIR / "results").as_posix(),
+            display_config=DisplayConfig(results_folder=(REPORTS_DIR / settings.display_config.results_dir).as_posix(),
                                         file_type="md",
-                                        file_output_dir=(REPORTS_DIR / "markdown").as_posix())
+                                        file_output_dir=(REPORTS_DIR / settings.display_config.report_dir).as_posix())
     )
 
 
