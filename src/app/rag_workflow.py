@@ -1,5 +1,7 @@
 ﻿
 from langchain_community.document_loaders import TextLoader, DirectoryLoader
+from langchain_classic.retrievers.contextual_compression import ContextualCompressionRetriever
+from langchain_classic.retrievers.document_compressors import LLMChainExtractor
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.documents import Document
@@ -8,6 +10,8 @@ from langchain_chroma import Chroma
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 from langchain_core.output_parsers import StrOutputParser
+from hashlib import sha256
+import json
 from pathlib import Path
 from dotenv import load_dotenv
 from langfuse import get_client
@@ -32,7 +36,19 @@ system_prompt = langfuse.get_prompt(
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 PROCESSED_TRANSCRIPTS_DIR = REPO_ROOT / "data" / "processed"
-VECTOR_STORE_DIR = REPO_ROOT / "saved-embeddings"
+
+
+def index_directory(root, params):
+    settings = {
+        key: getattr(params, key)
+        for key in ("collection_name", "embedding_model", "embedding_dimensions",
+                    "tokenizer_encoding", "chunk_size", "chunk_overlap")
+    }
+    digest = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+    return root / digest[:24]
+
+
+VECTOR_STORE_DIR = index_directory(REPO_ROOT / "saved-embeddings", app_params)
 
 # create the llm and embedding model
 llm = ChatOpenAI(model=app_params.llm)
@@ -49,6 +65,7 @@ def upsert_documents(chunk_size: int, chunk_overlap: int):
     # load the docs from source
     loader = DirectoryLoader(path=PROCESSED_TRANSCRIPTS_DIR.as_posix(),
                          loader_cls=TextLoader,
+                         loader_kwargs={"encoding": "utf-8-sig"},
                          show_progress=True)
     
     # load the docs
@@ -69,8 +86,10 @@ def upsert_documents(chunk_size: int, chunk_overlap: int):
             embedding_function=embedder,
             persist_directory=VECTOR_STORE_DIR.as_posix())
 
-    # add docs
-    vs.add_documents(chunks)
+    if not chunks:
+        raise ValueError(f"No text chunks found in {PROCESSED_TRANSCRIPTS_DIR}")
+    # Stable IDs let a retry overwrite chunks after an interrupted build.
+    vs.add_documents(chunks, ids=[str(i) for i in range(len(chunks))])
 
     return vs
 
@@ -85,15 +104,19 @@ def load_knowledge_base():
     return vs
 
 
-if VECTOR_STORE_DIR.exists():
-    vs = load_knowledge_base()
-else:
-    vs = upsert_documents(chunk_size, chunk_overlap)
+def get_vector_store():
+    ready = VECTOR_STORE_DIR / "index.ready"
+    if ready.is_file() and (VECTOR_STORE_DIR / "chroma.sqlite3").is_file():
+        store = load_knowledge_base()
+        if store.get(limit=1, include=[])["ids"]:
+            return store
 
-# create the retriever
-retriever = vs.as_retriever(search_type=app_params.search_type,
-                            search_kwargs={"k":app_params.k})
+    store = upsert_documents(chunk_size, chunk_overlap)
+    ready.touch()
+    return store
 
+
+vs = get_vector_store()
 
 class RAGState(TypedDict):
     
@@ -104,14 +127,53 @@ class RAGState(TypedDict):
     response: str
 
 
+
+def get_retriever():
+    # create the retriever
+    retriever = vs.as_retriever(
+        search_type=app_params.search_type,
+        search_kwargs={"k": app_params.k}
+    )
+
+    if app_params.contextual_compression:
+
+        # compressor
+        compression_llm = ChatOpenAI(
+            model=app_params.compression_llm
+        )
+
+        compressor = LLMChainExtractor.from_llm(
+            compression_llm
+        )
+
+        # compression retriever
+        compression_retriever = ContextualCompressionRetriever(
+            base_compressor=compressor,
+            base_retriever=retriever
+        )
+
+        return compression_retriever
+
+    return retriever
+
+
+# create the retriever after its factory is defined
+retriever = get_retriever()
+
+
+
 def retrieve(state: RAGState) -> dict:
     query = state["query"]
     retrieved_docs = retriever.invoke(query)
-    
-    context = "\n\n".join([doc.page_content for doc in retrieved_docs])
-    return {"retrieved_docs":retrieved_docs,
-            "context":context}
 
+    context = "\n\n".join(
+        doc.page_content for doc in retrieved_docs
+    )
+
+    return {
+        "retrieved_docs": retrieved_docs,
+        "context": context
+    }
 
 
 def augmentation(state: RAGState) -> dict:

@@ -10,6 +10,8 @@ import json
 import mlflow
 import logging
 from logging import INFO
+import dagshub
+from mlflow_utils import log_run_info
 
 # laod the api keys
 load_dotenv()
@@ -96,9 +98,10 @@ def return_code_files():
 
 
 if __name__ == "__main__":
+    dagshub.init(repo_owner='tariqham', repo_name='llmops-rag-aap', mlflow=True)
     
     # set the tracking server
-    mlflow.set_tracking_uri("http://127.0.0.1:5000/")
+    mlflow.set_tracking_uri("https://dagshub.com/tariqham/llmops-rag-aap.mlflow/")
     
     # set the experiment name
     mlflow.set_experiment("rag-app")
@@ -168,3 +171,10 @@ if __name__ == "__main__":
     for code_file in code_files:
         mlflow.log_artifact(code_file, "code")
     logger.info("code files logged")
+
+    # set the tag for the run
+    mlflow.set_tag("stage", "baseline")
+    mlflow.set_tag("phase", "historical_threshold")
+    info = mlflow.active_run().info
+    log_run_info(info.run_id, info.run_name)
+    

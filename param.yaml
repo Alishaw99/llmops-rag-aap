@@ -2,14 +2,17 @@
 rag_app:
   prompt_label: latest
   llm: gpt-5.4-mini
-  embedding_model: text-embedding-3-small
+  embedding_model: text-embedding-3-large
   embedding_dimensions: 1024
-  chunk_size: 300
-  chunk_overlap: 30
+  chunk_size: 260
+  chunk_overlap: 25
   tokenizer_encoding: o200k_base
   collection_name: rag_demo
+  
   search_type: similarity
   k: 3
+  contextual_compression: true
+  compression_llm: gpt-5.4-mini
   
 golden_dataset:
   dataset_model: gpt-5.4-mini
