@@ -1,0 +1,7 @@
+# DeepEval 4.3.4
+click>=8.0,<8.4
+# Guardrails Bias Check 0.3.1 requires Transformers 4.
+transformers>=4.37,<5
+sentence-transformers<6
+# Transformers 4 DeBERTa uses torch.jit.script during the Guardrails PII import.
+torch==2.12.1

@@ -1,6 +1,6 @@
 
 from pathlib import Path
-from src.config.parameter_config import params_config
+from config.params_config import params_config
 from dotenv import load_dotenv
 from langfuse import get_client
 import json

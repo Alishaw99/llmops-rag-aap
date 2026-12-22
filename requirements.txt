@@ -1,3 +1,4 @@
+-c constraints-guardrails.txt
 langchain
 langchain-core
 langchain-community
@@ -9,6 +10,7 @@ chromadb
 python-dotenv
 langgraph
 ipykernel
+ipywidgets
 langfuse
 dagshub
 guardrails-ai

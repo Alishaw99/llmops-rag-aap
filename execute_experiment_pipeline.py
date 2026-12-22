@@ -1,7 +1,7 @@
 from src.data.generate_eval_dataset import generate_evaluation_dataset
 from src.evals.application_evals.evaluate_rag_app import evaluate_app
 from pathlib import Path
-from src.config.parameter_config import params_config
+from config.params_config import params_config
 from src.paths import DATASET_PATH, golden_input_path
 from dotenv import load_dotenv
 from langfuse import get_client

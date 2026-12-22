@@ -1,0 +1,97 @@
+Local Chroma keyword match for online eval and offline eval. Uncompressed.
+
+Hi everyone, I hope you guys are doing great
+So guys we have completed our RAC project on LLMops
+and with this video we are going to start our agentic project which is our project number 2
+and on this particular application, our agentic application
+we are going to implement our LLMops lifecycle end to end
+so let's do one thing, our RAC project journey
+let's summarize it because we are going to implement that exact journey in our agentic project
+so you might remember that we had made a RAC chatbot in our previous project
+that was our campusX chatbot
+and this chatbot used to give us question answers on our transcripts
+so we had implemented some key steps in this
+the first step was that we had built our application
+we built the application
+then we had run offline evals on our application
+basically we had done our evaluation through deep eval
+then we had done prompt versioning and prompt management through our langfuse
+next we had made our experiment tracking pipeline
+as soon as our experiment tracking pipeline was completed
+we had set a guardrail around our application using guardrails AI
+then we had read regression testing and concepts like promotion testing
+and we built it in a CI pipeline
+through which we were able to test our application on GitHub actions
+then we read about dockers
+then we applied CD which was used to properly package our application
+and this application was pushed to ECR
+then we went towards AWS and completed our deployment
+in this deployment we saw auto scaling groups
+in this deployment we saw load balancers
+then we deployed through code
+we also did automatic deployments
+then we implemented tracing and observability on our application
+then we did online evals on the traces we were generating
+and finally what we did here
+we applied observability and tracing on our application
+and we set up monitoring on our infrastructure
+and we did this monitoring through Prometheus
+and visualisation through Grafana
+so this was our complete journey on our rag application
+now in project number 2 what we will do is
+we will build an agentic application
+and on this agentic application we will apply this same journey
+we will follow these steps one by one
+and on this agentic application we will build the complete LLM ops lifecycle
+so I hope you understood the plan of attack for this particular project
+exactly the same flow will be there as we did in our rag project
+the difference this time is that we are working with a completely different set of applications
+that is our agentic application
+it has its own separate set of challenges which we will fix
+and I will share the challenges with you
+and in a step by step manner we will complete the LLM ops lifecycle
+so let's start with step number 1 that is building our application
+and I will show you which application we are going to work with
+and how is its architecture
+so the agentic application we are going to work with
+this application is basically my hiring assistant
+this hiring assistant is basically an AI agent
+AI agent as you know is your LLM that are bounded to some tools
+basically the action that that LLM can take is called AI agent
+and we are building a hiring assistant agent here
+now what this hiring assistant agent will do for us I will tell you
+we will have a job description here
+and some set of resumes
+so I already have this job description and resumes
+I will show you now
+and what your agent will do is you can interact with your agent through chat
+like I told my agent to read this job description
+read all these resumes and sort
+which resumes got shortlisted and which ones got rejected
+so what my hiring assistant will do in my workspace
+there are separate categories and folders
+like one category is shortlisted
+and the other is rejected
+so automatically my agent will read this job description
+will understand the job and requirements
+and then will read all the resumes one by one
+and then automatically will figure out
+which resumes got shortlisted and rejected for this particular job
+and automatically will move them in respective folders
+so like I have pasted a job description
+and I tell my hiring assistant to shortlist the resumes for me
+so automatically he will shortlist my resumes and show me
+which resumes got shortlisted
+one more thing my hiring agent can do here
+that is he can prepare draft emails
+he will not send the emails
+because we have kept our agentic application simple
+because we are going to focus on our LLM office lifecycle
+agentic application is not built on focusing on the application
+so I have used simple set of tools
+so agentic application can do a lot of things
+you can send email and add a tool
+which you can send through your email provider
+so this you can do but we have not implemented it yet
+our agent can only prepare draft emails
+so for those who are shortlisted, prepare a draft email
