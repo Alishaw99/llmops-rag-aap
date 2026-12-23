@@ -1,61 +1,64 @@
-"""Generate DeepEval cases from the configured golden questions."""
-import logging
-from tempfile import TemporaryDirectory
-from pathlib import Path
-
-from deepeval.dataset import EvaluationDataset
-from deepeval.test_case import LLMTestCase
+from deepeval.dataset.dataset import EvaluationDataset
+from deepeval.test_case.llm_test_case import LLMTestCase
 from dotenv import load_dotenv
+from pathlib import Path
+from logging import getLogger, StreamHandler, Formatter, INFO
+from app.rag_workflow import graph
+from config.parameter_config import params_config
 
-from src.paths import DATASET_PATH, PROJECT_ROOT, golden_input_path
+# load evaluation dataset params
+evaluation_dataset_params = params_config.evaluation_dataset
+golden_dataset_params = params_config.golden_dataset
 
-logger = logging.getLogger(__name__)
+# load the api keys
+load_dotenv()
 
+def generate_evaluation_dataset():
 
-def generate_eval_dataset():
-    load_dotenv(PROJECT_ROOT / ".env")
-    source = golden_input_path()
-    dataset = EvaluationDataset()
-    dataset.add_goldens_from_json_file(file_path=str(source))
-    if not dataset.goldens:
-        raise ValueError(f"No golden questions in {source}")
-    for row, golden in enumerate(dataset.goldens, 1):
-        if not (golden.input or "").strip() or not (golden.expected_output or "").strip():
-            raise ValueError(f"Missing question or expected answer in {source}, row {row}")
+    # create the logger
+    logger = getLogger(name="Dataset Logger")
+    # add stream handler
+    handler = StreamHandler()
+    logger.addHandler(handler)
+    logger.setLevel(INFO)
+    # add formatter
+    formatter = Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+    handler.setFormatter(fmt=formatter)
 
-    # Import only after validation because the workflow connects to Langfuse.
-    from src.app.rag_workflow import graph
+    # create paths
+    ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 
-    output = EvaluationDataset()
-    for row, golden in enumerate(dataset.goldens, 1):
-        state = graph.invoke({"query": golden.input})
-        if not (state.get("response") or "").strip() or state.get("retrieved_docs") is None:
-            raise ValueError(f"Incomplete RAG result for question {row}")
-        output.add_test_case(
-            LLMTestCase(
-                input=golden.input,
-                actual_output=state["response"],
-                expected_output=golden.expected_output,
-                context=golden.context,
-                retrieval_context=[doc.page_content for doc in state["retrieved_docs"]],
-            )
+    GOLDENS_PATH = (ROOT_DIR / "data" / "evaluation" / "goldens" / golden_dataset_params.golden_dataset_filename).with_suffix(".json")
+    EVALUATION_DATA_DIR = ROOT_DIR / "data" / "evaluation" / "eval_dataset"
+
+    # create dir
+    EVALUATION_DATA_DIR.mkdir(exist_ok=True, parents=True)
+
+    # dataset to read goldens from
+    golden_dataset = EvaluationDataset()
+    golden_dataset.add_goldens_from_json_file(file_path=GOLDENS_PATH)
+
+    # dataset to hold produced test cases
+    eval_dataset = EvaluationDataset()
+
+    for count, golden in enumerate(golden_dataset.goldens, 1):
+        final_state = graph.invoke({"query": golden.input})
+        test_case = LLMTestCase(
+            input=golden.input,
+            actual_output=final_state.get("response"),
+            expected_output=golden.expected_output,
+            retrieval_context=[doc.page_content for doc in final_state.get("retrieved_docs")]
         )
-        logger.info("Added test case %d of %d", row, len(dataset.goldens))
+        eval_dataset.add_test_case(test_case=test_case)
+        logger.log(level=INFO, msg=f"Added test case no. {count}")
 
-    DATASET_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=DATASET_PATH.parent) as directory:
-        output.save_as(
-            file_type="json",
-            directory=directory,
-            file_name=DATASET_PATH.stem,
-            include_test_cases=True,
-        )
-        (Path(directory) / DATASET_PATH.name).replace(DATASET_PATH)
-    logger.info("Saved evaluation dataset to %s", DATASET_PATH)
+    eval_dataset.save_as(
+        file_type="json",
+        directory=EVALUATION_DATA_DIR,
+        file_name=evaluation_dataset_params.evaluation_dataset_filename,
+        include_test_cases=True
+    )
 
-
-generate_evaluation_dataset = generate_eval_dataset
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(message)s")
-    generate_eval_dataset()
+    generate_evaluation_dataset()

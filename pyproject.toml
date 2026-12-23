@@ -10,6 +10,7 @@ dependencies = [
     "deepeval>=4.3.4",
     "fastapi>=0.163.1",
     "guardrails-ai>=0.11.0",
+    "guardrails-ai-reading-time>=0.1.0",
     "ipykernel>=7.4.0",
     "langchain>=1.5.0",
     "langchain-chroma>=1.1.0",
