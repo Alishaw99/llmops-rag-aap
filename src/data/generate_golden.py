@@ -3,6 +3,7 @@ from deepeval.synthesizer.config import EvolutionConfig, FiltrationConfig, Conte
 from deepeval.synthesizer.types import Evolution
 from dotenv import load_dotenv
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from src.config.config import params_config
 from src.paths import GOLDEN_PATH, PROCESSED_DIR, PROJECT_ROOT
@@ -63,17 +64,37 @@ def generate_golden_dataset():
         evolution_config=evolution_config
     )
 
-    # generate the goldens
-    goldens = synthesizer.generate_goldens_from_docs(
-        document_paths=documents,
-        max_goldens_per_context=golden_params.max_goldens_per_context,
-        context_construction_config=context_config)
+    # DeepEval uses each file stem in a Chroma collection name.
+    with TemporaryDirectory() as staging:
+        sources = {}
+        for index, original in enumerate(documents):
+            alias = Path(staging) / f"transcript_{index:04d}.txt"
+            copyfile(original, alias)
+            sources[alias.name] = original
+
+        goldens = synthesizer.generate_goldens_from_docs(
+            document_paths=[str(Path(staging) / name) for name in sources],
+            max_goldens_per_context=golden_params.max_goldens_per_context,
+            context_construction_config=context_config,
+        )
 
     if not goldens or any(
         not (g.input or "").strip() or not (g.expected_output or "").strip()
         for g in goldens
     ):
         raise ValueError("Generated goldens are empty or incomplete")
+
+    # save_as serializes synthetic_goldens. Keep the real transcript provenance.
+    covered = set()
+    for golden in synthesizer.synthetic_goldens:
+        name = Path(golden.source_file or "").name
+        if name not in sources:
+            raise ValueError(f"Unknown golden source: {golden.source_file!r}")
+        golden.source_file = sources[name]
+        covered.add(golden.source_file)
+    print(f"Transcript coverage: {len(covered)}/{len(documents)}")
+    for missing in sorted(set(documents) - covered):
+        print(f"No goldens generated for {missing}")
 
     GOLDEN_PATH.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=GOLDEN_PATH.parent) as directory:

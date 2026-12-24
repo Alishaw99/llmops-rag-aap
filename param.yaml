@@ -11,7 +11,7 @@ rag_app:
   
   search_type: similarity
   k: 3
-  contextual_compression: true
+  contextual_compression: false
   compression_llm: gpt-5.4-mini
   
 golden_dataset:
@@ -20,10 +20,10 @@ golden_dataset:
   golden_dataset_filename: golden_dataset_final
   filtration_config:
     filtration_threshold: 0.6
-    max_quality_retries: 2
+    max_quality_retries: 3
     filtration_critic_model: gpt-5.4-mini
   evolution_config:
-    num_evolutions: 2
+    num_evolutions: 1
     evolutions:
       multicontext: 0.1
       concretizing: 0.3
@@ -31,9 +31,9 @@ golden_dataset:
       comparative: 0.2
   context_construction_config:
     context_critic_model: gpt-5.4-mini
-    max_contexts_per_document: 2
-    context_threshold: 0.7
-    max_context_retries: 2
+    max_contexts_per_document: 3
+    context_threshold: 0.6
+    max_context_retries: 3
     context_chunk_size: 300
     context_chunk_overlap: 30
 
