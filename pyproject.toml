@@ -23,4 +23,5 @@ dependencies = [
     "langgraph>=1.2.22",
     "mlflow>=3.18.1",
     "python-dotenv>=1.2.4",
+    "streamlit>=1.69.0",
 ]

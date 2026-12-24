@@ -1,0 +1,15 @@
+﻿Golden ID,Question,Original file,Distinct 8-word sequences,Matches in best transcript,Best transcript,Matches across corpus,DeepEval result
+1,"Compare model evals vs app evals in LLM testing: scope, goals, and metrics.",12.txt,652,0,,0,pass
+2,"How do ML systems and LLM apps differ in determinism, dynamic cost, and input-output tracking?",4.txt,664,650,LLMOPs Session 2 - 6a342511d1e4ce00b11d5c21 (translated on 20-Jun-2026 23-38-17).txt,650,pass
+3,"How can a generator hallucinate despite correct retrieval, and what causes it?",13.txt,689,2,LLMOps Session 27 - 6ab558d7ca4f465a6848c76c (translated on 29-Sep-2026 13-48-17).txt,2,pass
+4,"How does Insider support upskilling and AI updates via free YT/paid courses, weekly sessions, and 2-year consistency?",8.txt,692,0,,0,fail
+5,"Compare Claude’s inbuilt skills vs user-made skills, citing three listed examples.",9.txt,628,0,,0,fail
+6,Compare Daybreak Initiative’s goal with traditional cybersecurity: problem-finding vs auto-fixing vulnerabilities.,2.txt,605,0,,0,fail
+7,"What LLM-as-judge advantages over word-level comparison, and how much larger must the judge model be?",6.txt,667,653,LLMOps Session 4 - 6a3d5fef9c9980b88b90fe97 (translated on 29-Jun-2026 06-44-02).txt,653,pass
+8,"Which gaps remain in coverage: K8s, GCP, Azure, or ML/GenAI/LLM system design?",10.txt,665,0,,0,fail
+9,"Will upcoming LLM Ops modules focus mainly on DeepEval, with only brief Ragaas coverage?",5.txt,639,624,LLMOps Session 3 - 6a396ef94ebbb471e36019a1 (translated on 23-Jun-2026 15-12-19).txt,624,pass
+10,"How do depth, comparison, and breadth path probs differ across evolution tree stages?",7.txt,695,681,LLMOps Session 5 - 6a42ab53321aef17d1d10764 (translated on 01-Jul-2026 18-39-32).txt,681,pass
+11,Generate JSON outline for this course focus; include Rack-app focus and end-Agentic project.,3.txt,629,615,LLMOps Session 1 - 6a302e57f9be55b3f393f36c (translated on 16-Jun-2026 15-43-21).txt,615,pass
+12,"How does Siri AI differ from prior voice-only Siri, with history storage and contextual app access?",1.txt,686,0,,0,fail
+13,How do LLM evals differ from software tests in fixed vs. flexible output and multi-metric quality?,11.txt,651,0,,0,pass
+14,"Recommend non-blocking, durable, queryable logging schema incl. turn/user/session IDs, late-signal attachment, PII handling.",14.txt,659,0,,0,fail

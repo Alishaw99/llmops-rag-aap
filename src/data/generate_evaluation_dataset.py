@@ -1,14 +1,9 @@
 from deepeval.dataset.dataset import EvaluationDataset
 from deepeval.test_case.llm_test_case import LLMTestCase
 from dotenv import load_dotenv
-from pathlib import Path
 from logging import getLogger, StreamHandler, Formatter, INFO
-from app.rag_workflow import graph
-from config.parameter_config import params_config
-
-# load evaluation dataset params
-evaluation_dataset_params = params_config.evaluation_dataset
-golden_dataset_params = params_config.golden_dataset
+from src.app.rag_workflow import graph
+from src.paths import DATASET_PATH, GOLDEN_PATH
 
 # load the api keys
 load_dotenv()
@@ -25,18 +20,21 @@ def generate_evaluation_dataset():
     formatter = Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
     handler.setFormatter(fmt=formatter)
 
-    # create paths
-    ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-
-    GOLDENS_PATH = (ROOT_DIR / "data" / "evaluation" / "goldens" / golden_dataset_params.golden_dataset_filename).with_suffix(".json")
-    EVALUATION_DATA_DIR = ROOT_DIR / "data" / "evaluation" / "eval_dataset"
+    if not GOLDEN_PATH.is_file():
+        raise FileNotFoundError(f"Missing {GOLDEN_PATH}. Run uv run python -m src.data.generate_golden")
+    EVALUATION_DATA_DIR = DATASET_PATH.parent
 
     # create dir
     EVALUATION_DATA_DIR.mkdir(exist_ok=True, parents=True)
 
     # dataset to read goldens from
     golden_dataset = EvaluationDataset()
-    golden_dataset.add_goldens_from_json_file(file_path=GOLDENS_PATH)
+    golden_dataset.add_goldens_from_json_file(file_path=str(GOLDEN_PATH))
+    if not golden_dataset.goldens or any(
+        not (g.input or "").strip() or not (g.expected_output or "").strip()
+        for g in golden_dataset.goldens
+    ):
+        raise ValueError(f"Empty or incomplete goldens in {GOLDEN_PATH}")
 
     # dataset to hold produced test cases
     eval_dataset = EvaluationDataset()
@@ -55,7 +53,7 @@ def generate_evaluation_dataset():
     eval_dataset.save_as(
         file_type="json",
         directory=EVALUATION_DATA_DIR,
-        file_name=evaluation_dataset_params.evaluation_dataset_filename,
+        file_name=DATASET_PATH.stem,
         include_test_cases=True
     )
 

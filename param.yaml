@@ -4,7 +4,7 @@ rag_app:
   llm: gpt-5.4-mini
   embedding_model: text-embedding-3-large
   embedding_dimensions: 1024
-  chunk_size: 260
+  chunk_size: 250
   chunk_overlap: 25
   tokenizer_encoding: o200k_base
   collection_name: rag_demo
@@ -16,7 +16,7 @@ rag_app:
   
 golden_dataset:
   dataset_model: gpt-5.4-mini
-  max_goldens_per_context: 1
+  max_goldens_per_context: 2
   golden_dataset_filename: golden_dataset_final
   filtration_config:
     filtration_threshold: 0.6
@@ -31,7 +31,7 @@ golden_dataset:
       comparative: 0.2
   context_construction_config:
     context_critic_model: gpt-5.4-mini
-    max_contexts_per_document: 1
+    max_contexts_per_document: 2
     context_threshold: 0.7
     max_context_retries: 2
     context_chunk_size: 300

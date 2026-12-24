@@ -1,57 +1,17 @@
-import pytest
-from pathlib import Path
-import json
-import mlflow
-import dagshub
-from mlflow_utils import get_metrics_from_stage, get_run_by_stage, CHAMPION, CHALLENGER
-from typing import Literal
-
-ROOT_DIR = Path(__file__).parent.parent
-threshold_values_path = ROOT_DIR / "thresholds.json"
-
 NOISE_MULTIPLIER = 2
 MIN_METRICS_TO_PASS = 4
 
 
-def load_thresholds(thresholds_type: Literal["noise_thresholds", "historical_thresholds"], thresholds_path: Path | str) -> dict:
-    if isinstance(thresholds_path, str):
-            thresholds_path= Path(thresholds_path)
-
-    if thresholds_path.exists():
-        with open(thresholds_path, "r") as file:
-            thresholds = json.load(file)[thresholds_type]
-            return thresholds
+def test_similar_metric_names(stage_metrics):
+    champion, challenger = stage_metrics
+    assert champion.keys() == challenger.keys()
 
 
-# initialize dagshub and mlflow
-dagshub.init(repo_owner='tariqham', repo_name='llmops-rag-aap', mlflow=True)
-    
-# set the tracking server
-mlflow.set_tracking_uri("https://dagshub.com/tariqham/llmops-rag-aap.mlflow/")
-
-# fetch the experiment id
-experiment_id = mlflow.get_experiment_by_name("rag-app").experiment_id
-
-latest_metrics = get_run_by_stage(CHALLENGER, experiment_id).data.metrics
-
-noise_thresholds = load_thresholds(thresholds_type="noise_thresholds",
-                                   thresholds_path=threshold_values_path)
-
-champion_metrics = get_metrics_from_stage(stage_name=CHAMPION,
-                                          experiment_id=experiment_id)
-
-
-champion_metrics_names = list(champion_metrics.keys())
-latest_metrics_names = list(latest_metrics.keys())
-
-
-def test_similar_metric_names():
-    assert champion_metrics_names == latest_metrics_names, "comparison metrics different, use same metrics for comparison only"
-    if not champion_metrics_names == latest_metrics_names:
-        pytest.exit(reason="Comparison metrics are different")
-
-
-def test_promotion_majority_vote():
+def test_promotion_majority_vote(stage_metrics, noise_thresholds):
+    champion_metrics, latest_metrics = stage_metrics
+    assert champion_metrics.keys() == latest_metrics.keys()
+    assert latest_metrics.keys() <= noise_thresholds.keys(), "Missing noise thresholds"
+    latest_metrics_names = list(latest_metrics)
     verdicts = []
     better_or_equal_count = 0
     tolerance_breaches = []

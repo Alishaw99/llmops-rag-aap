@@ -1,0 +1,87 @@
+[
+    {
+        "input": "all_params vs config_dict: कौन params_config से directly आता है, और कौन loop से बनता है?",
+        "actual_output": "`params_config` से **directly** जो आता है, वह `param_dict` / `params` जैसा input है.  \n`config_dict` **loop through करके** बनाया जाता है:\n\n- पहले `param_dict.items()` पर loop चलता है\n- फिर keys/values को `config_dict` में add किया जाता है\n- अंत में `return config_dict` होता है\n\nतो:\n\n- **directly from `params_config`**: input/nested dictionary (`param_dict`)\n- **loop से बनने वाला**: `config_dict`",
+        "expected_output": "`all_params` सीधे `params_config.model_dump()` से आता है, यानी पूरा params config एक साथ dump होकर मिलता है।\n\n`config_dict` loop से बनता है — `param_dict.items()` पर iterate करके key-value pairs को manually collect किया जाता है।",
+        "retrieval_context": [
+            "यहां relevant part:\n\n> तो सबसे पहले क्या करना है आपने? आपने यहां पर एक outer scoped या global scope जो है इस function के लिए आपको यहां पर एक outer dictionary बनाना है तो उसका नाम हम रखते हैं। अ, params_dict रख सकते हैं।\n> यहां एक काम करते हैं config_dict रख लेते हैं because param_dict हम input के अंदर use कर रहे हैं। तो हमने यहां पर एक outer dictionary बना लिया config_dict के नाम से। हम अब क्या करेंगे? loop through करेंगे। ठीक है, हम लिखेंगे for key value in param_dict.items। ठीक है।",
+            "You will import this particular\nVariable params config\nOk\nYou will import params\nconfig\nIt is a load configuration\nEvery time you run this script\nEvery time your parameter",
+            "config_dict.update and this function को हम दोबारा call कर देंगे。 flatten_params और इसके अंदर आप क्या भेजोगे? अपना nested dictionary and this is your recursion guys.\n\nand if key in config_dict। कहीं ऐसा तो नहीं कि key already available हो। अगर है तो यहां पर हम लिख देंगे कि कोई duplicate key add हो रहा है। ठीक है और नहीं है तो we will simply do config_dict ठीक है हमारा key और उसका value. और अब एक काम करते हैं। यहां पर एक variable बनाते हैं। अच्छा एक return statement add करते हैं\nwhich will be return हमारा config_dict."
+        ],
+        "context": null,
+        "name": null,
+        "comments": null,
+        "source_file": null,
+        "tools_called": null,
+        "expected_tools": null,
+        "token_cost": null,
+        "input_token_count": null,
+        "output_token_count": null,
+        "additional_metadata": null,
+        "custom_column_key_values": null,
+        "expectations": null
+    },
+    {
+        "input": "config_dict outer dict बनाकर param_dict.items() पर loop कैसे करें?",
+        "actual_output": "आप `param_dict.items()` पर इस तरह loop करेंगे:\n\n```python\nconfig_dict = {}\n\nfor key, value in param_dict.items():\n    # यहां आगे check/update logic आएगा\n    pass\n```\n\nअगर nested dictionary हो तो `flatten_params(value)` को recurse करके `config_dict.update(...)` किया जाएगा, और अगर simple value हो तो `config_dict[key] = value` रखा जाएगा।",
+        "expected_output": "`config_dict` outer dict बनाकर `param_dict.items()` पर loop ऐसे कर सकते हैं:\n\n```python\nconfig_dict = {}\n\nfor key, value in param_dict.items():\n    config_dict[key] = value\n```\n\nअगर आपको `params_config` से values लेनी हैं, तो पहले:\n\n```python\nall_params = params_config.model_dump()\n```\n\nऔर फिर उसी पर loop करें।",
+        "retrieval_context": [
+            "यहां एक काम करते हैं config_dict रख लेते हैं because param_dict हम input के अंदर use कर रहे हैं। तो हमने यहां पर एक outer dictionary बना लिया config_dict के नाम से। हम अब क्या करेंगे? loop through करेंगे। ठीक है, हम लिखेंगे for key value in param_dict.items। ठीक है।",
+            "config_dict.update and this function को हम दोबारा call कर देंगे。 flatten_params और इसके अंदर आप क्या भेजोगे? अपना nested dictionary and this is your recursion guys. ठीक है। और अगर वो dictionary नहीं है\nतो हम क्या करेंगे? हम यहां पर simply अपने value को store कर देंगे। but उससे पहले हम check करेंगे कि क्या if key in config_dict। कहीं ऐसा तो नहीं कि key already available हो। अगर है तो यहां पर हम लिख देंगे कि कोई duplicate key add हो रहा है। ठीक है और नहीं है तो we will simply do config_dict ठीक है हमारा key और उसका value. और अब एक काम करते हैं। यहां पर एक variable बनाते हैं। अच्छा एक return statement add करते हैं\nwhich will be return हमारा config_dict."
+        ],
+        "context": null,
+        "name": null,
+        "comments": null,
+        "source_file": null,
+        "tools_called": null,
+        "expected_tools": null,
+        "token_cost": null,
+        "input_token_count": null,
+        "output_token_count": null,
+        "additional_metadata": null,
+        "custom_column_key_values": null,
+        "expectations": null
+    },
+    {
+        "input": "How does importing `Path` help select the latest file from a directory root?",
+        "actual_output": "Importing `path` from the path library gives you a path object, or you can use a string object. The provided context does not explain how `Path` helps select the latest file from a directory root.",
+        "expected_output": "`Path` helps by letting you work with the directory root as a path object. Then you can access files inside that directory and pick the latest one based on the path logic and file details.",
+        "retrieval_context": [
+            "from path lib dot-- नहीं from path lib I will import path. ठीक है। path can be a path object or a string object.",
+            "From path lib import path."
+        ],
+        "context": null,
+        "name": null,
+        "comments": null,
+        "source_file": null,
+        "tools_called": null,
+        "expected_tools": null,
+        "token_cost": null,
+        "input_token_count": null,
+        "output_token_count": null,
+        "additional_metadata": null,
+        "custom_column_key_values": null,
+        "expectations": null
+    },
+    {
+        "input": "Compare root vs input paths for finding the latest file in a directory.",
+        "actual_output": "To find the latest file in a directory, the context supports using the **input path** as the directory to search, not a separate “root path.”\n\n- **Input path**: this is the directory you pass in.\n- Then use `path.glob(\"*.json\")` to list the JSON files in that directory.\n- After that, use `max()` to pick the latest file.\n\nThe context does not mention a **root path** for this task, so that part is missing.",
+        "expected_output": "Use the input path as the directory to search, and set the root path separately if needed for the base location. Then, with `pathlib` (`from pathlib import Path`), compare the paths to identify the latest file inside that input directory.",
+        "retrieval_context": [
+            "path कि हमें किस particular file का यहां पर या किस particular directory के अंदर यहां पर latest file को pick करके लाना है। तो उसके लिए what I will do is from path lib dot-- नहीं from path lib I will import path. ठीक है। एक काम करता हूँ, मैं ये बंद कर देता हूँ। ये बहुत ज़्यादा बीच में ना confuse करता है auto complete. Let me see इसका setting कहाँ पर है। UM inline suggestions. इसको बंद कैसे करें?\nये रहा button. Enabled है। इसको disable कैसे करें? Snooze का button है। चलो इसको बंद कर देते हैं। ठीक है। ये हमने बंद कर दिया। यहां पर हमें provide करना है क्या? कि path can be a path object or a string object. ठीक है। ये हमें return क्या करेगा? ये particular file जो है, ये हमें एक JSON file जो है, वो return करेगी। तो अभी return यहां पर कुछ भी नहीं लिखते। ठीक है। यहां file name return करेगा तो path object आप दे सकते हो। अब",
+            "यहां पर हमें क्या करना है? अपना code लिखना है। तो क्योंकि हमारे पास path object है, तो सबसे पहले हम क्या करेंगे यहां पर, अपना जो input path है उसको लेकर आएंगे। ठीक है। तो वो हमारा एक directory होगा। तो what we will do is हम यहां पर अपने directory के अंदर जितने भी files हैं, उनको एक list के अंदर यहां पर store कर लेंगे। ठीक है। तो उसके लिए what I will do is I will use path. ठीक है। यहां पर dot करेंगे और we will run glob। ठीक है। तो glob क्या करता है,\nयहां पर आपके directory के अंदर searching करता है। तो यहां पर आप एक pattern दोगे। तो pattern क्या है? Pattern will be कि हमारे पास जितने भी JSON files यहां पर generate हो रहे हैं, सब आप लेकर आओ। तो इसके लिए pattern होता है आपका star dot JSON. ठीक है। This is your pattern. अब आपके पास सारे files आ गए। उसके बाद आपको क्या करना है, यहां पर अपने latest file को लेकर आना है। तो latest file के लिए आप क्या करोगे? यहां पर आप max function का use करोगे।"
+        ],
+        "context": null,
+        "name": null,
+        "comments": null,
+        "source_file": null,
+        "tools_called": null,
+        "expected_tools": null,
+        "token_cost": null,
+        "input_token_count": null,
+        "output_token_count": null,
+        "additional_metadata": null,
+        "custom_column_key_values": null,
+        "expectations": null
+    }
+]

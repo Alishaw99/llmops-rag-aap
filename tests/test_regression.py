@@ -1,62 +1,24 @@
-import pytest
-from pathlib import Path
 import json
-import mlflow
-import dagshub
-from mlflow_utils import get_metrics_from_stage, get_run_by_stage, CHAMPION, CHALLENGER
-from typing import Literal
+from pathlib import Path
 
-ROOT_DIR = Path(__file__).parent.parent
-threshold_values_path = ROOT_DIR / "thresholds.json"
+import pytest
+
+THRESHOLDS_PATH = Path(__file__).resolve().parents[1] / "thresholds.json"
 
 MULTIPLIER = 2
 
 
-def load_thresholds(thresholds_type: Literal["noise_thresholds"], thresholds_path: Path | str) -> dict:
-    if isinstance(thresholds_path, str):
-            thresholds_path= Path(thresholds_path)
-
-    if thresholds_path.exists():
-        with open(thresholds_path, "r") as file:
-            thresholds = json.load(file)[thresholds_type]
-            return thresholds
+def test_similar_metric_names(stage_metrics, noise_thresholds):
+    champion, challenger = stage_metrics
+    assert champion.keys() == challenger.keys()
+    assert challenger.keys() <= noise_thresholds.keys(), "Missing noise thresholds"
 
 
-# initialize dagshub and mlflow
-dagshub.init(repo_owner='tariqham', repo_name='llmops-rag-aap', mlflow=True)
-    
-# set the tracking server
-mlflow.set_tracking_uri("https://dagshub.com/tariqham/llmops-rag-aap.mlflow/")
-
-# fetch the experiment id
-experiment_id = mlflow.get_experiment_by_name("rag-app").experiment_id
-
-latest_metrics = get_run_by_stage(CHALLENGER, experiment_id).data.metrics
-
-noise_thresholds = load_thresholds(thresholds_type="noise_thresholds",
-                                   thresholds_path=threshold_values_path)
-
-champion_metrics = get_metrics_from_stage(stage_name=CHAMPION,
-                                          experiment_id=experiment_id)
-
-
-champion_metrics_names = list(champion_metrics.keys())
-latest_metrics_names = list(latest_metrics.keys())
-
-
-def test_similar_metric_names():
-    assert champion_metrics_names == latest_metrics_names, "comparison metrics different, use same metrics for comparison only"
-    if not champion_metrics_names == latest_metrics_names:
-        pytest.exit(reason="Comparison metrics are different")
-
-
-@pytest.mark.parametrize(argnames="metric",
-                         argvalues=latest_metrics_names)
-def test_regression_on_metrics(metric: str):
-
-    if metric not in noise_thresholds:
-        pytest.fail(f"No noise threshold for metric {metric!r}; thresholds.json and the eval metrics are out of sync")
-
+@pytest.mark.parametrize("metric", json.loads(THRESHOLDS_PATH.read_text(encoding="utf-8"))["noise_thresholds"])
+def test_regression_on_metrics(metric: str, stage_metrics, noise_thresholds):
+    champion_metrics, latest_metrics = stage_metrics
+    if metric not in champion_metrics and metric not in latest_metrics:
+        pytest.skip("Threshold belongs to a metric absent from both runs")
     noise_threshold = MULTIPLIER * noise_thresholds[metric]
     champion_value = champion_metrics[metric]
     latest_value = latest_metrics[metric]

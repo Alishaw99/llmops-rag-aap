@@ -9,7 +9,7 @@ RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 INDEX_PATH = PROJECT_ROOT / "saved-embeddings"
 GOLDEN_PATH = DATA_DIR / "golden" / f"{params_config.golden_dataset.golden_dataset_filename}.json"
-DATASET_PATH = DATA_DIR / "eval_datasets" / f"{params_config.evaluation_dataset.evaluation_dataset_filename}.json"
+DATASET_PATH = DATA_DIR / "evaluation" / "eval_dataset" / f"{params_config.evaluation_dataset.evaluation_dataset_filename}.json"
 REPORTS_DIR = PROJECT_ROOT / "reports"
 
 

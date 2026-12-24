@@ -47,6 +47,7 @@ def generate_golden_dataset():
     )
 
     context_config = ContextConstructionConfig(
+        encoding="utf-8-sig",
         critic_model=context_construction_params.context_critic_model,
         max_contexts_per_document=context_construction_params.max_contexts_per_document,
         context_quality_threshold=context_construction_params.context_threshold,
