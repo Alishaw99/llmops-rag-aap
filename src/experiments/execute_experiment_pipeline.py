@@ -1,5 +1,7 @@
 import sys
 import os
+import hashlib
+from argparse import ArgumentParser
 from pathlib import Path
 
 # Direct script execution puts src/experiments on the import path.
@@ -106,6 +108,12 @@ def return_code_files():
 
 
 if __name__ == "__main__":
+    parser = ArgumentParser()
+    parser.add_argument("--baseline", action="store_true",
+                        help="Repeat full evaluation without changing the challenger or champion")
+    baseline = parser.parse_args().baseline
+    if baseline and params_config.evaluation.mode != "full":
+        parser.error("Baseline repeats require RAG_EVALUATION_MODE=full")
     # initialize dagshub and mlflow
     dagshub.init(repo_owner='tariqham', repo_name='llmops-rag-aap', mlflow=True)
 
@@ -190,7 +198,13 @@ if __name__ == "__main__":
             mlflow.log_artifact(code_file, "code")
         logger.info("code files logged")
     
-        if full_run:
+        if baseline:
+            rows = json.loads(DATASET_PATH.read_bytes())
+            pairs = [(row["input"], row["expected_output"]) for row in rows]
+            digest = hashlib.sha256(json.dumps(pairs, ensure_ascii=False).encode()).hexdigest()
+            mlflow.set_tags({"stage": "baseline", "phase": "noise_threshold",
+                             "benchmark_sha256": digest})
+        elif full_run:
             demote_stale_challengers(run.info.experiment_id)
             mlflow.set_tag("stage", "challenger")
         else:
@@ -198,6 +212,6 @@ if __name__ == "__main__":
 
     if full_run:
         log_run_info(run.info.run_id, run.info.run_name)
-        if os.getenv("GITHUB_OUTPUT"):
+        if not baseline and os.getenv("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
                 print(f"challenger={run.info.run_id}", file=output)

@@ -1,0 +1,83 @@
+{
+  "run_ids": [
+    "3c32dec5fc354bea8345f52f4c553e7f",
+    "bb34778999914c80a5e0dc99dd17add5",
+    "faf7d9f263564878b952d7668631c930"
+  ],
+  "benchmark_sha256": "c78497819100d5f34050167646dc39e0f53d1f95dedc856e427752d151207926",
+  "prompt_sha256": "a8db38b1c6903df991aa0b8912c4356057267ee3d64b5d7f5b331463fb861ed3",
+  "metrics": {
+    "Contextual Recall": {
+      "values": [
+        0.87,
+        0.81,
+        0.9
+      ],
+      "average": 0.86,
+      "sample_stddev": 0.04582575694955838
+    },
+    "Contextual Precision": {
+      "values": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "average": 0.85,
+      "sample_stddev": 0.0
+    },
+    "Answer Relevancy": {
+      "values": [
+        0.93,
+        0.84,
+        0.93
+      ],
+      "average": 0.9,
+      "sample_stddev": 0.05196152422706637
+    },
+    "Faithfulness": {
+      "values": [
+        0.9,
+        0.95,
+        0.9
+      ],
+      "average": 0.9166666666666666,
+      "sample_stddev": 0.02886751345948125
+    },
+    "Contextual Relevancy": {
+      "values": [
+        0.44,
+        0.36,
+        0.42
+      ],
+      "average": 0.4066666666666667,
+      "sample_stddev": 0.04163331998932266
+    },
+    "answer correctness ": {
+      "values": [
+        0.87,
+        0.9,
+        0.86
+      ],
+      "average": 0.8766666666666667,
+      "sample_stddev": 0.020816659994661344
+    },
+    "simple explanation ": {
+      "values": [
+        0.89,
+        0.86,
+        0.92
+      ],
+      "average": 0.89,
+      "sample_stddev": 0.030000000000000027
+    }
+  },
+  "noise_thresholds": {
+    "Contextual Recall": 0.04582575694955838,
+    "Contextual Precision": 0.0,
+    "Answer Relevancy": 0.05196152422706637,
+    "Faithfulness": 0.02886751345948125,
+    "Contextual Relevancy": 0.04163331998932266,
+    "answer correctness ": 0.020816659994661344,
+    "simple explanation ": 0.030000000000000027
+  }
+}

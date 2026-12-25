@@ -1,59 +1,56 @@
-import dagshub
-import mlflow
-from mlflow_utils import get_metrics_from_runs
-import numpy as np
-from pathlib import Path
+"""Calculate sample standard deviations from explicitly selected baseline runs."""
+import argparse
 import json
+import math
+from pathlib import Path
+from statistics import stdev
 
-ROOT_DIR = Path(__file__).resolve().parent
-THRESH_PATH = ROOT_DIR / "thresholds.json"
-
-def save_thresholds(json_path, stds, historical_thresholds = None):
-    # read thresholds
-    if json_path.exists():
-        with open(json_path, "r") as file:
-            thresholds = json.load(file)
-            noise_thresholds = thresholds.get("noise_thresholds")
-            historical_thresholds = thresholds.get("historical_thresholds")
-            
-    # new thresholds
-    new_thresholds = {}
-    new_thresholds["noise_thresholds"] = stds
-    new_thresholds["historical_thresholds"] = historical_thresholds
-    
-    # save thresholds    
-    with open(json_path, "w") as file:
-        json.dump(new_thresholds, file, indent=4)
-        
+THRESH_PATH = Path(__file__).resolve().parents[2] / "thresholds.json"
 
 
-def calculate_noise_threshold(metrics: list[dict[str, float]]):
-    all_metrics = []
-    
-    for metric in metrics:
-        metric_names = list(metric.keys())
-        metric_values = list(metric.values())
-        all_metrics.append(metric_values)
-    
-    
-    matrix = np.array(all_metrics)
-    stds = np.std(matrix, axis=0, ddof=1).tolist()
-    
-    return {key: val for key, val in zip(metric_names, stds)}
+def calculate_noise_threshold(metrics: list[dict[str, float]]) -> dict[str, float]:
+    if len(metrics) < 2:
+        raise ValueError("At least two independent measurements are required")
+    keys = metrics[0].keys()
+    if not keys or any(row.keys() != keys for row in metrics):
+        raise ValueError("Metric names differ across baseline runs")
+    if not all(math.isfinite(value) for row in metrics for value in row.values()):
+        raise ValueError("Non-finite baseline score")
+    return {key: stdev(row[key] for row in metrics) for key in keys}
 
-# initialize dagshub and mlflow
-dagshub.init(repo_owner='tariqham', repo_name='llmops-rag-aap', mlflow=True)
-    
-# set the tracking server
-mlflow.set_tracking_uri("https://dagshub.com/tariqham/llmops-rag-aap.mlflow/")
 
-experiment_id = mlflow.get_experiment_by_name("rag-app").experiment_id
+def main():
+    import dagshub
+    import mlflow
 
-# get the metrics across noise thresh runs
-all_metrics = get_metrics_from_runs(tag_name="noise_threshold",
-                      experiment_id=experiment_id)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_ids", nargs="+")
+    parser.add_argument("--save", action="store_true", help="Update the repository noise thresholds")
+    args = parser.parse_args()
+    if len(set(args.run_ids)) != len(args.run_ids):
+        parser.error("Use distinct baseline run IDs")
+    dagshub.init(repo_owner="tariqham", repo_name="llmops-rag-aap", mlflow=True)
+    mlflow.set_tracking_uri("https://dagshub.com/tariqham/llmops-rag-aap.mlflow")
+    runs = [mlflow.get_run(rid) for rid in args.run_ids]
+    first = runs[0]
+    fingerprint = first.data.tags.get("benchmark_sha256")
+    for run in runs:
+        if (run.info.status != "FINISHED" or run.info.experiment_id != first.info.experiment_id
+                or run.data.tags.get("stage") != "baseline"
+                or not fingerprint or run.data.tags.get("benchmark_sha256") != fingerprint
+                or run.data.params != first.data.params or run.data.params.get("mode") != "full"):
+            raise ValueError(f"Incompatible baseline: {run.info.run_id}")
+    noise = calculate_noise_threshold([run.data.metrics for run in runs])
+    print(json.dumps(noise, indent=2))
+    if args.save:
+        data = json.loads(THRESH_PATH.read_bytes())
+        if noise.keys() != data["noise_thresholds"].keys():
+            raise ValueError("Metrics differ from the configured gates")
+        data["noise_thresholds"] = noise
+        temporary = THRESH_PATH.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
+        temporary.replace(THRESH_PATH)
 
-stds = calculate_noise_threshold(all_metrics)
 
-print(stds)
-save_thresholds(THRESH_PATH, stds)
+if __name__ == "__main__":
+    main()
