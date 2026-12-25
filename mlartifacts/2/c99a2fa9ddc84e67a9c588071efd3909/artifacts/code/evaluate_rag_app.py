@@ -199,7 +199,7 @@ if __name__ == "__main__":
         help="Run the RAG workflow and replace the saved dataset before evaluating.",
     )
     if parser.parse_args().rebuild:
-        from src.data.generate_eval_dataset import generate_eval_dataset
+        from src.data.generate_evaluation_dataset import generate_eval_dataset
 
         generate_eval_dataset()
     evaluate_app()

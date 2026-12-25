@@ -2,11 +2,31 @@ from deepeval.dataset.dataset import EvaluationDataset
 from deepeval.test_case.llm_test_case import LLMTestCase
 from dotenv import load_dotenv
 from logging import getLogger, StreamHandler, Formatter, INFO
-from src.app.rag_workflow import graph
+from random import Random
+from src.config.config import params_config
 from src.paths import DATASET_PATH, GOLDEN_PATH
 
 # load the api keys
 load_dotenv()
+
+def select_goldens(goldens, settings):
+    """Take one question per source per round, with reproducible ordering."""
+    if len(goldens) <= settings.sample_size:
+        return goldens
+    rng = Random(settings.random_seed)
+    groups = {}
+    for golden in goldens:
+        groups.setdefault(golden.source_file, []).append(golden)
+    for group in groups.values():
+        rng.shuffle(group)
+    selected = []
+    while len(selected) < settings.sample_size:
+        remaining = [group for group in groups.values() if group]
+        rng.shuffle(remaining)
+        for group in remaining[:settings.sample_size - len(selected)]:
+            selected.append(group.pop())
+    return selected
+
 
 def generate_evaluation_dataset():
 
@@ -39,7 +59,11 @@ def generate_evaluation_dataset():
     # dataset to hold produced test cases
     eval_dataset = EvaluationDataset()
 
-    for count, golden in enumerate(golden_dataset.goldens, 1):
+    selected = select_goldens(golden_dataset.goldens, params_config.evaluation)
+    logger.info("Generating answers for %d of %d questions", len(selected), len(golden_dataset.goldens))
+    from src.app.rag_workflow import graph
+
+    for count, golden in enumerate(selected, 1):
         final_state = graph.invoke({"query": golden.input})
         test_case = LLMTestCase(
             input=golden.input,

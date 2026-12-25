@@ -174,17 +174,20 @@ def evaluate_app():
         raise SystemExit(f"Evaluation dataset is empty. Run {REBUILD}")
     
     
-    # evaluate the dataset
+    development = settings.mode == "development"
+    if len(test_cases) > settings.sample_size:
+        raise SystemExit(f"Saved data exceeds the configured sample size. Run {REBUILD}")
+    cache = development and settings.development_cache
+    metrics = [
+        recall, precision, faithfulness, contextual_relevancy, answer_correctness,
+    ] if development else [
+        recall, precision, answer_relevancy, faithfulness, contextual_relevancy,
+        answer_correctness, simple_explanation,
+    ]
     evaluate(test_cases=test_cases,
-            metrics=[recall,
-                    precision,
-                    answer_relevancy,
-                    faithfulness,
-                    contextual_relevancy,
-                    answer_correctness,
-                    simple_explanation],
+            metrics=metrics,
             async_config=AsyncConfig(**settings.async_config.model_dump()),
-            cache_config=CacheConfig(write_cache=False, use_cache=False),
+            cache_config=CacheConfig(write_cache=cache, use_cache=cache),
             display_config=DisplayConfig(results_folder=(REPORTS_DIR / settings.display_config.results_dir).as_posix(),
                                         file_type="md",
                                         file_output_dir=(REPORTS_DIR / settings.display_config.report_dir).as_posix())

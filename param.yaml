@@ -41,6 +41,11 @@ evaluation_dataset:
   evaluation_dataset_filename: evaluation_dataset
 
 evaluation:
+  # Both modes use the same sample. Full runs all seven metrics and can be promoted.
+  mode: development
+  sample_size: 10
+  random_seed: 42
+  development_cache: true
   judge_llm: gpt-5.4-mini
   async_config:
     throttle_value: 0

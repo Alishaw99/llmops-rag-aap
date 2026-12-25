@@ -2,7 +2,7 @@
 
 Run this after both gate tests pass:
 
-    uv run python src/experiment/promote_challenger.py
+    uv run python -m src.experiments.promote_challenger
 
 The reigning champion is retagged `stage=archived`; the challenger is retagged
 `stage=champion`. Requires exactly one run tagged `stage=champion` and exactly one
@@ -11,7 +11,7 @@ tagged `stage=challenger` (bootstrap the champion by hand in the MLflow UI first
 import dagshub
 import mlflow
 
-from utils.mlflow_utils import (
+from src.utils.mlflow_utils import (
     CHAMPION,
     CHALLENGER,
     get_run_by_stage,

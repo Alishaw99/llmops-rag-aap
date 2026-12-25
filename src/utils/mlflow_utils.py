@@ -1,3 +1,4 @@
+import os
 import mlflow
 import json
 from pathlib import Path
@@ -7,7 +8,7 @@ from mlflow.exceptions import MlflowException
 
 
 # set paths for the json file
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parents[2]
 JSON_FILE_PATH = ROOT_DIR / "historical_runs.json"
 
 
@@ -82,6 +83,9 @@ def get_run_by_stage(stage_name: str, experiment_id: str):
             f"Expected exactly 1 run tagged {STAGE_TAG}={stage_name!r}, found {len(runs)}. "
             f"Fix the tags in the MLflow UI (bootstrap the champion, or clear stray challengers)."
         )
+    expected = os.getenv("EXPECTED_CHALLENGER_ID")
+    if stage_name == CHALLENGER and expected and runs[0].info.run_id != expected:
+        raise RuntimeError("Challenger changed since this workflow generated it")
     return runs[0]
 
 
@@ -95,7 +99,8 @@ def clear_stage(run_id: str) -> None:
     try:
         MlflowClient().delete_tag(run_id, STAGE_TAG)
     except MlflowException:
-        pass
+        if STAGE_TAG in MlflowClient().get_run(run_id).data.tags:
+            raise
 
 
 def demote_stale_challengers(experiment_id: str) -> int:

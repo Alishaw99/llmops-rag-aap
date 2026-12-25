@@ -1,0 +1,36 @@
+services:
+  api:
+    image: ${API_IMAGE:?missing API image}
+    restart: unless-stopped
+    env_file: /etc/campusx-rag/api.env
+    volumes:
+      - index:/app/saved-embeddings
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      start_period: 8m
+  frontend:
+    image: ${FRONTEND_IMAGE:?missing frontend image}
+    restart: unless-stopped
+    env_file: /etc/campusx-rag/frontend.env
+    environment:
+      API_BASE_URL: http://api:8000
+      SESSIONS_FILE_PATH: /state/sessions.json
+    volumes:
+      - sessions:/state
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+volumes:
+  sessions:
+  index:
+    name: campusx-index-${INDEX_VERSION:?missing index version}

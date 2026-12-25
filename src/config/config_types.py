@@ -1,5 +1,6 @@
 
-from pydantic import BaseModel
+from typing import Literal
+from pydantic import BaseModel, PositiveInt
 
 
 class RagAppConfig(BaseModel):
@@ -84,6 +85,10 @@ class DisplayConfig(BaseModel):
     
     
 class EvaluationConfig(BaseModel):
+    mode: Literal["development", "full"] = "full"
+    sample_size: PositiveInt = 25
+    random_seed: int = 42
+    development_cache: bool = True
     
     judge_llm: str
     async_config: AsyncConfig

@@ -1,0 +1,16 @@
+**
+!pyproject.toml
+!uv.lock
+!param.yaml
+!src/
+!src/**
+!reports/
+!reports/utills/
+!reports/utills/transcript_utils.py
+!data/
+!data/processed/
+!data/processed/*.txt
+!docker/
+!docker/**
+**/__pycache__/
+**/.env*

@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from langchain_core.documents import Document
 
 from app.clients import logger
-from app.rag_workflow import graph as plain_graph
 from app.rag_workflow_guardrail import graph as guardrailed_graph
 
 from api.schemas import (
@@ -45,6 +44,7 @@ def debug_rag(request: ChatRequest) -> DebugRAGStateResponse:
     # Runs the plain retrieve -> augmentation -> generation graph (no guardrails)
     # and returns its complete final state as a validated, non-streamed payload.
     try:
+        from app.rag_workflow import graph as plain_graph
         state = plain_graph.invoke({"query": request.query})
     except Exception as e:
         logger.error(f"[debug] plain graph invocation failed: {e}")

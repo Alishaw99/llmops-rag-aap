@@ -2,7 +2,7 @@
 
 Run this when a gate test fails:
 
-    uv run python src/experiment/reject_challenger.py
+    uv run python -m src.experiments.reject_challenger
 
 The challenger's `stage` tag is deleted (the run and its metrics stay in MLflow,
 just unlabelled). The champion is left untouched.
@@ -10,7 +10,7 @@ just unlabelled). The champion is left untouched.
 import dagshub
 import mlflow
 
-from utils.mlflow_utils import CHALLENGER, get_run_by_stage, reject_challenger
+from src.utils.mlflow_utils import CHALLENGER, get_run_by_stage, reject_challenger
 
 # initialize dagshub and mlflow
 dagshub.init(repo_owner='tariqham', repo_name='llmops-rag-aap', mlflow=True)

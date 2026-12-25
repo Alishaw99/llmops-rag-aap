@@ -1,4 +1,5 @@
 import sys
+import os
 from pathlib import Path
 
 # Direct script execution puts src/experiments on the import path.
@@ -8,7 +9,6 @@ if not __package__:
 from src.data.generate_evaluation_dataset import generate_evaluation_dataset
 from src.evals.application_evals.evaluate_rag_app import evaluate_app
 from src.config.parameter_config import params_config
-from src.paths import DATASET_PATH, GOLDEN_PATH, REPORTS_DIR
 from dotenv import load_dotenv
 from langfuse import get_client
 from typing import Literal
@@ -17,7 +17,7 @@ import mlflow
 import logging
 from logging import INFO
 import dagshub
-import json
+from src.paths import DATASET_PATH, GOLDEN_PATH, REPORTS_DIR
 from src.utils.mlflow_utils import log_run_info, demote_stale_challengers
 
 # load the api keys
@@ -86,13 +86,10 @@ def import_system_prompt(label: str="staging") -> str:
 
 
 def get_artifact_name(artifact_type: Literal["eval_dataset", "golden_dataset"], save_artifact_dir: str) -> tuple[str, str]:
-    if artifact_type == "eval_dataset":
-        return DATASET_PATH, save_artifact_dir
-    
-    elif artifact_type == "golden_dataset":
-        return GOLDEN_PATH, save_artifact_dir
-    
-    
+    path = DATASET_PATH if artifact_type == "eval_dataset" else GOLDEN_PATH
+    return path, save_artifact_dir
+
+
 def return_code_files():
     CODE_PATHS = ROOT_DIR / "src"
     
@@ -128,12 +125,7 @@ if __name__ == "__main__":
     formatter = logging.Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
     handler.setFormatter(fmt=formatter)
 
-    # pre-flight: this run becomes the new challenger, so clear the stage tag
-    # off any leftover challenger from a prior (failed or superseded) cycle.
-    experiment_id = mlflow.get_experiment_by_name("rag-app").experiment_id
-    demoted = demote_stale_challengers(experiment_id)
-    logger.info(f"Pre-flight: demoted {demoted} stale challenger run(s)")
-
+    full_run = params_config.evaluation.mode == "full"
     with mlflow.start_run() as run:
     
         # get all the params
@@ -148,21 +140,20 @@ if __name__ == "__main__":
         generate_evaluation_dataset()
         logger.info("evaluation dataset created")
         
-        #run the eval pipeline
-        evaluate_app()
-        logger.info("evaluation complete")
-        
-        # paths for latest reports
         display = params_config.evaluation.display_config
         RESULT_DIR = REPORTS_DIR / display.results_dir
         REPORT_DIR = REPORTS_DIR / display.report_dir
-        
-        # get the latest files after eval pipeline
-        latest_results_filename = get_latest_results(RESULT_DIR, "*.json")
-        latest_report_filename = get_latest_results(REPORT_DIR, "*.md")
-
-        results_file = (RESULT_DIR / latest_results_filename).with_suffix(".json").as_posix()
-        report_file = (REPORT_DIR / latest_report_filename).with_suffix(".md").as_posix()
+        existing_results = set(RESULT_DIR.glob("*.json"))
+        existing_reports = set(REPORT_DIR.glob("*.md"))
+        evaluate_app()
+        logger.info("evaluation complete")
+        # Never promote a stale report from a previous run or checkout.
+        new_results = set(RESULT_DIR.glob("*.json")) - existing_results
+        new_reports = set(REPORT_DIR.glob("*.md")) - existing_reports
+        if len(new_results) != 1 or len(new_reports) != 1:
+            raise RuntimeError("Expected one new JSON result and one new Markdown report")
+        results_file = new_results.pop().as_posix()
+        report_file = new_reports.pop().as_posix()
         
         # log the evaluation results
         mlflow.log_artifact(results_file, "results")
@@ -171,6 +162,8 @@ if __name__ == "__main__":
         
         # log the metrics
         metrics = get_metrics_from_results(results_file)
+        if full_run and len(metrics) != 7:
+            raise RuntimeError("Full evaluation must produce all seven metrics")
         mlflow.log_metrics(metrics)
         logger.info("Metrics Logged")
         
@@ -197,16 +190,14 @@ if __name__ == "__main__":
             mlflow.log_artifact(code_file, "code")
         logger.info("code files logged")
     
-        # set tag for the run
-        # mlflow.set_tag("phase", "noise_threshold")
+        if full_run:
+            demote_stale_challengers(run.info.experiment_id)
+            mlflow.set_tag("stage", "challenger")
+        else:
+            mlflow.set_tag("stage", "development")
 
-        # mark this run as the candidate for the regression / promotion gates
-        mlflow.set_tag("stage", "challenger")
-        logger.info("Run tagged stage=challenger")
-        
-    # extract info from run
-    run_id = run.info.run_id
-    run_name = run.info.run_name
-    
-    # log to json file
-    log_run_info(run_id, run_name)
+    if full_run:
+        log_run_info(run.info.run_id, run.info.run_name)
+        if os.getenv("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                print(f"challenger={run.info.run_id}", file=output)
